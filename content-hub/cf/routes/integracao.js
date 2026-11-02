@@ -15,6 +15,10 @@ import { STAGES_VIDEOS_CURTOS, normalizarDataAgendada, normalizarLinkPost } from
 //   GET  /videos-curtos/:id                        um vídeo (id completo ou prefixo)
 //   POST /videos-curtos/:id/status                 { status: 'agendado'|'publicado', dataAgendada?, linkPost? }
 //
+// Cada vídeo traz também `linkLegenda`: o .txt de legendas mais recente entre
+// os anexos do vídeo no R2 (anexos/videosCurtos/<id>/), servido pela mesma
+// rota /api/media/file/... do linkFinalizado. Sem .txt, vem null.
+//
 // O `:id` pode ser o UUID completo ou os primeiros caracteres (mínimo 6),
 // como aparecem na tabela do app; se o prefixo bater com mais de um vídeo, 409.
 export const integracaoRouter = new Hono()
@@ -109,6 +113,38 @@ function supa(c) {
   }
 }
 
+// Anexos do vídeo no R2 (mesma pasta usada pelo painel de anexos do app).
+const PASTA_ANEXOS = 'anexos/videosCurtos'
+
+function ehLegenda(obj) {
+  const nome = (obj.customMetadata && obj.customMetadata.originalName) || obj.key.split('/').pop() || ''
+  return /\.txt$/i.test(nome) || /\.txt$/i.test(obj.key)
+}
+
+// Link do .txt de legendas mais recente do vídeo, absoluto (mesma origem da
+// chamada, como o linkFinalizado). Falha no R2 não derruba a resposta: vem null.
+async function linkLegendaDe(c, id) {
+  const bucket = c.env && c.env.MEDIA
+  if (!bucket) return null
+  try {
+    const listado = await bucket.list({ prefix: `${PASTA_ANEXOS}/${id}/`, include: ['customMetadata'] })
+    const legendas = (listado.objects || []).filter(ehLegenda)
+    if (legendas.length === 0) return null
+    legendas.sort((a, b) => new Date(b.uploaded) - new Date(a.uploaded))
+    return `${new URL(c.req.url).origin}/api/media/file/${legendas[0].key}`
+  } catch (err) {
+    console.error('Integração: falha ao listar anexos de', id, err)
+    return null
+  }
+}
+
+async function comLegendas(c, rows) {
+  const videos = (rows || []).map(paraSaida)
+  const links = await Promise.all(videos.map(v => linkLegendaDe(c, v.id)))
+  videos.forEach((v, i) => { v.linkLegenda = links[i] })
+  return videos
+}
+
 function paraSaida(row) {
   if (!row) return null
   const item = {
@@ -124,6 +160,7 @@ function paraSaida(row) {
     dataAgendada: row.data_agendada || null,
     linkPost: row.link_post || '',
     linkFinalizado: row.link_finalizado || '',
+    linkLegenda: null, // preenchido por comLegendas()
     alteracaoNota: row.alteracao_nota || '',
     postadoTiktok: !!row.postado_tiktok,
     postadoShorts: !!row.postado_shorts,
@@ -170,8 +207,8 @@ integracaoRouter.get('/videos-curtos', async (c) => {
     else if (b) partes.push(`titulo=ilike.*${encodeURIComponent(b)}*`)
   }
   try {
-    let rows = await supa(c).pedir(`${TABELA}?${partes.join('&')}`)
-    let videos = (rows || []).map(paraSaida)
+    const rows = await supa(c).pedir(`${TABELA}?${partes.join('&')}`)
+    let videos = await comLegendas(c, rows)
     if (status) videos = videos.filter(v => v.status === status)
     return c.json({ videos, total: videos.length })
   } catch (err) {
@@ -183,7 +220,8 @@ integracaoRouter.get('/videos-curtos/:id', async (c) => {
   try {
     const r = await acharVideo(c, c.req.param('id'))
     if (r.erro) return c.json({ error: r.erro, candidatos: r.candidatos }, r.status)
-    return c.json({ video: paraSaida(r.row) })
+    const [video] = await comLegendas(c, [r.row])
+    return c.json({ video })
   } catch (err) {
     return tratarErro(c, err)
   }
@@ -224,7 +262,8 @@ async function mudarStatus(c) {
       method: 'PATCH',
       body: JSON.stringify(corpoDb),
     })
-    return c.json({ ok: true, video: paraSaida(rows && rows[0]) })
+    const [video] = await comLegendas(c, rows && rows[0] ? [rows[0]] : [])
+    return c.json({ ok: true, video: video || null })
   } catch (err) {
     return tratarErro(c, err)
   }

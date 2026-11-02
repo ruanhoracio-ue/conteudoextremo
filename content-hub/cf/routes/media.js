@@ -193,6 +193,10 @@ mediaRouter.get('/file/*', async (c) => {
 
   const headers = new Headers()
   obj.writeHttpMetadata(headers)
+  // Texto (legendas .txt etc.) sempre declarado como UTF-8, senão o navegador
+  // e alguns clientes chutam a codificação e quebram os acentos.
+  const ct = headers.get('content-type') || ''
+  if (/^text\//i.test(ct) && !/charset=/i.test(ct)) headers.set('content-type', `${ct}; charset=utf-8`)
   headers.set('etag', obj.httpEtag)
   headers.set('accept-ranges', 'bytes')
   headers.set('cache-control', 'public, max-age=31536000, immutable')

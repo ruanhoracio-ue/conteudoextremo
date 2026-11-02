@@ -38,8 +38,22 @@ curl -s "$BASE/videos-curtos/3096fab5" -H "Authorization: Bearer $CHAVE"
 
 Resposta (resumo): `id`, `titulo`, `categoria`, `status` (`fila`, `editado`,
 `emAprovacao`, `alteracao`, `aprovado`, `agendado`, `publicado`),
-`dataAgendada`, `linkPost`, `linkFinalizado`, `postadoTiktok`, `postadoShorts`,
-`atualizadoEm`.
+`dataAgendada`, `linkPost`, `linkFinalizado`, `linkLegenda`, `postadoTiktok`,
+`postadoShorts`, `atualizadoEm`.
+
+### Arquivos do vídeo
+
+- `linkFinalizado`: link do .mp4 finalizado.
+- `linkLegenda`: link do `.txt` de legendas anexado ao vídeo (ex.
+  "6 - Legendas - Agente de IA no WhatsApp....txt"). Se houver mais de um
+  `.txt`, é o mais recente; sem `.txt`, vem `null`.
+
+Os dois links são servidos por `/api/media/file/...`, sem chave de acesso, e o
+`.txt` vem como `text/plain; charset=utf-8`:
+
+```bash
+curl -s "$(curl -s "$BASE/videos-curtos/9cdceafd" -H "Authorization: Bearer $CHAVE" | jq -r .video.linkLegenda)"
+```
 
 ## Mudar o status
 
