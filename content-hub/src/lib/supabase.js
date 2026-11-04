@@ -71,21 +71,32 @@ function arrayFromDb(rows) {
   return (rows || []).map(itemFromDb)
 }
 
+// Tempo máximo de uma leitura. Quando o banco trava (já aconteceu no plano
+// gratuito), sem isso as consultas ficam penduradas e se acumulam.
+const TEMPO_LEITURA_MS = 20000
+
+// Devolve a lista, ou null quando a leitura falhou — quem chama decide o que
+// fazer (o store mantém o que já tinha na tela em vez de "sumir tudo").
 export async function loadCollection(name) {
   const table = TABLES[name]
   if (!table || !supabase) return []
 
-  const { data, error } = await supabase
-    .from(table)
-    .select('*')
-    .order('created_at', { ascending: false })
+  try {
+    const { data, error } = await supabase
+      .from(table)
+      .select('*')
+      .order('created_at', { ascending: false })
+      .abortSignal(AbortSignal.timeout(TEMPO_LEITURA_MS))
 
-  if (error) {
-    console.error(`Error loading ${name}:`, error)
-    return []
+    if (error) {
+      console.error(`Error loading ${name}:`, error)
+      return null
+    }
+    return arrayFromDb(data)
+  } catch (err) {
+    console.error(`Error loading ${name}:`, err)
+    return null
   }
-
-  return arrayFromDb(data)
 }
 
 export async function addItem(name, item) {

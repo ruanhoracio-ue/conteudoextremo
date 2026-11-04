@@ -25,6 +25,8 @@ export function StoreProvider({ children }) {
     calendario: [],
     producao: [],
     loaded: false,
+    // true quando a última tentativa de ler o banco falhou por completo
+    erroBanco: false,
   })
 
   const loadedRef = useRef(false)
@@ -33,49 +35,68 @@ export function StoreProvider({ children }) {
     if (loadedRef.current) return
     loadedRef.current = true
 
-    async function loadAll() {
+    const collections = Object.keys(TABLE_MAP)
+
+    // Lê todas as tabelas e aplica o que veio. Tabela que falhou (null) fica
+    // como estava; se todas falharam, marca erroBanco para o aviso na tela.
+    async function sincronizar() {
+      let results
       try {
-        const collections = Object.keys(TABLE_MAP)
-        const results = await Promise.all(collections.map(name => loadCollection(name)))
-
-        const newState = { loaded: true }
-        collections.forEach((name, i) => {
-          newState[name] = results[i] || []
-        })
-
-        setState(prev => ({ ...prev, ...newState }))
+        results = await Promise.all(collections.map(name => loadCollection(name)))
       } catch (err) {
-        console.error('Error in loadAll store:', err)
-        setState(prev => ({ ...prev, loaded: true }))
+        console.error('Error syncing store:', err)
+        results = collections.map(() => null)
       }
+      const todasFalharam = results.every(r => r === null)
+      setState(prev => {
+        const updated = { ...prev, loaded: true, erroBanco: todasFalharam }
+        let changed = prev.loaded !== true || prev.erroBanco !== todasFalharam
+        collections.forEach((name, i) => {
+          const cloudItems = results[i]
+          if (cloudItems === null) return
+          if (JSON.stringify(cloudItems) !== JSON.stringify(prev[name])) {
+            updated[name] = cloudItems
+            changed = true
+          }
+        })
+        return changed ? updated : prev
+      })
     }
 
-    loadAll()
+    // Sincronização entre dispositivos por polling, sem sobrepor pedidos:
+    // a próxima leitura só é marcada quando a anterior termina. Com a aba
+    // escondida não lê; ao voltar para a aba, lê na hora. Antes era a cada
+    // 4 s em toda aba aberta, o que sobrecarregava a instância gratuita.
+    const INTERVALO_MS = 20000
+    let timer = null
+    let rodando = false
+    let encerrado = false
 
-    // Polling for real-time synchronization across all devices
-    const interval = setInterval(async () => {
-      if (!supabase) return
-      try {
-        const collections = Object.keys(TABLE_MAP)
-        const results = await Promise.all(collections.map(name => loadCollection(name)))
-        setState(prev => {
-          let changed = false
-          const updated = { ...prev }
-          collections.forEach((name, i) => {
-            const cloudItems = results[i] || []
-            const localJson = JSON.stringify(prev[name])
-            const cloudJson = JSON.stringify(cloudItems)
-            if (cloudJson !== localJson) {
-              updated[name] = cloudItems
-              changed = true
-            }
-          })
-          return changed ? updated : prev
-        })
-      } catch (e) {}
-    }, 4000)
+    async function ciclo() {
+      if (encerrado) return
+      if (!rodando && !document.hidden) {
+        rodando = true
+        try { await sincronizar() } finally { rodando = false }
+      }
+      if (!encerrado) timer = setTimeout(ciclo, INTERVALO_MS)
+    }
 
-    return () => clearInterval(interval)
+    function aoVoltar() {
+      if (document.hidden || rodando) return
+      clearTimeout(timer)
+      ciclo()
+    }
+
+    ciclo()
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('focus', aoVoltar)
+
+    return () => {
+      encerrado = true
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('focus', aoVoltar)
+    }
   }, [])
 
   const updateState = useCallback((name, updater) => {
@@ -139,6 +160,12 @@ export function StoreProvider({ children }) {
       {children}
     </StoreContext.Provider>
   )
+}
+
+// Estado da conexão com o banco, para o aviso no topo do app.
+export function useBancoStatus() {
+  const ctx = useContext(StoreContext)
+  return { loaded: !!ctx?.state?.loaded, erroBanco: !!ctx?.state?.erroBanco }
 }
 
 export function useStore() {
