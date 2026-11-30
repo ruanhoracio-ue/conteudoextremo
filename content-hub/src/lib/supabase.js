@@ -47,6 +47,9 @@ function mapKeys(obj, fn) {
   return result
 }
 
+// timestamptz no banco
+const COLUNAS_DATA_HORA = ['data_agendada']
+
 export function itemToDb(item, name) {
   const db = mapKeys(item, camelToSnake)
   // Mantém o id quando fornecido (permite gerar o id no cliente antes de
@@ -57,6 +60,10 @@ export function itemToDb(item, name) {
   }
   delete db.created_at
   delete db.updated_at
+  // Colunas de data/hora não aceitam texto vazio (erro 22007): vazio vira null.
+  for (const col of COLUNAS_DATA_HORA) {
+    if (db[col] === '') db[col] = null
+  }
   return db
 }
 

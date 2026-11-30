@@ -37,7 +37,8 @@ const CATEGORIAS = ['Lo-fi', 'Corte', 'Claude', 'Tiago', 'Tutorial', 'Dica']
 function itemVazio(stages) {
   const base = { categoria: '', titulo: '', linkFinalizado: '', alteracaoNota: '' }
   stages.forEach(s => { base[s] = false })
-  if (stages.includes('agendado')) Object.assign(base, { dataAgendada: '', linkPost: '' })
+  // dataAgendada é timestamptz no banco: vazio tem que ser null ('' é recusado)
+  if (stages.includes('agendado')) Object.assign(base, { dataAgendada: null, linkPost: '' })
   return base
 }
 
@@ -152,17 +153,19 @@ export function VideosCurtosTab({ onNavigate, config }) {
     setNotaTarget(null)
   }
 
-  function handleSave(data) {
+  async function handleSave(data) {
     let savedId = editing?.id
     const wasApprovedBefore = editing?.aprovado
 
-    if (editing) {
-      updateItem(editing.id, data)
-      toast('Vídeo curto atualizado')
-    } else {
-      addItem(data)
-      toast('Vídeo curto adicionado')
+    // Só confirma depois que o banco gravou; se falhar, o formulário continua
+    // aberto com o que foi preenchido (antes dizia "adicionado" mesmo sem salvar).
+    const salvo = editing ? await updateItem(editing.id, data) : await addItem(data)
+    if (!salvo) {
+      toast('Não foi possível salvar. Nada foi perdido: tente de novo em instantes.', 'error')
+      return
     }
+    savedId = salvo.id || savedId
+    toast(editing ? 'Vídeo curto atualizado' : 'Vídeo curto adicionado')
     setModalOpen(false)
 
     if (data.aprovado && !wasApprovedBefore) {
