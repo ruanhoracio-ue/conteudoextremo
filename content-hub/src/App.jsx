@@ -14,8 +14,6 @@ import { DashboardPage } from './pages/Dashboard/DashboardPage'
 import { AnalyticsPage } from './pages/Analytics/AnalyticsPage'
 import { SettingsPage } from './pages/Settings/SettingsPage'
 import { TeamPage } from './pages/Team/TeamPage'
-import { ProducaoPage } from './pages/Producao/ProducaoPage'
-import { MineracaoPage } from './pages/Mineracao/MineracaoPage'
 import { CriativosPage } from './pages/Criativos/CriativosPage'
 import { UsersManagementPage } from './pages/Team/UsersManagementPage'
 import { CofrePage } from './pages/Cofre/CofrePage'
@@ -109,8 +107,6 @@ function MainAppContent() {
             {activePage === 'criativos' && <CriativosPage />}
             {activePage === 'usuarios' && isAdmin && <UsersManagementPage />}
             {activePage === 'cofre' && canEdit && <CofrePage />}
-            {activePage === 'producao' && <ProducaoPage onNavigate={setActivePage} />}
-            {activePage === 'mineracao' && <MineracaoPage />}
             {activePage === 'calendario' && <CalendarPage />}
             {activePage === 'dashboard' && <DashboardPage onNavigate={setActivePage} />}
             {activePage === 'analytics' && <AnalyticsPage />}

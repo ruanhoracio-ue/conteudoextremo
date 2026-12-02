@@ -21,14 +21,14 @@ const variants = {
   shiny: 'shiny-cta hover:-translate-y-0.5 transform-gpu',
   'shiny-brand': 'shiny-brand hover:-translate-y-0.5 transform-gpu',
   // verde chapado: o botão principal da referência, sem borda girando nem fundo preto
-  primary: 'bg-emerald text-white shadow-sm hover:bg-emerald-deep hover:-translate-y-0.5 transform-gpu',
+  primary: 'bg-emerald text-white shadow-sm hover:bg-emerald-deep hover:shadow-md hover:-translate-y-0.5 transform-gpu',
   // 'brand' nunca teve CSS (.shiny-brand não existe): ficava texto branco sem fundo,
   // invisível em modal claro. Passa a ser o mesmo verde chapado do primary.
-  brand: 'bg-emerald text-white shadow-sm hover:bg-emerald-deep hover:-translate-y-0.5 transform-gpu',
+  brand: 'bg-emerald text-white shadow-sm hover:bg-emerald-deep hover:shadow-md hover:-translate-y-0.5 transform-gpu',
   secondary:
-    'ds-btn-secondary bg-surface text-ink border border-hairline hover:bg-elevated hover:-translate-y-0.5 transform-gpu shadow-xs',
+    'ds-btn-secondary bg-surface text-ink border border-hairline hover:bg-elevated hover:shadow-md hover:-translate-y-0.5 transform-gpu shadow-xs',
   ghost: 'bg-transparent text-ink hover:bg-ink/10',
-  danger: 'bg-danger text-white hover:bg-red-600 shadow-sm',
+  danger: 'bg-danger text-white hover:bg-red-600 hover:shadow-md hover:-translate-y-0.5 transform-gpu shadow-sm',
 }
 
 export const Button = forwardRef(function Button(

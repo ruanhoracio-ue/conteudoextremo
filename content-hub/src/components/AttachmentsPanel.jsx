@@ -145,9 +145,9 @@ export function AttachmentsPanel({ itemType, itemId, className, zipName }) {
         onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files) }}
         onClick={() => inputRef.current?.click()}
         className={cn(
-          'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors',
+          'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-all duration-150',
           dragOver
-            ? 'border-emerald bg-emerald-50/50 dark:bg-emerald-950/20'
+            ? 'border-emerald bg-emerald-50/50 dark:bg-emerald-950/20 scale-[1.015]'
             : 'border-hairline bg-elevated/40 hover:border-emerald/60',
         )}
       >
@@ -162,7 +162,7 @@ export function AttachmentsPanel({ itemType, itemId, className, zipName }) {
         <p className="text-sm text-body">
           <span className="font-medium text-emerald">Clique para subir</span> ou arraste arquivos aqui
         </p>
-        <p className="text-[11px] text-faint">Vídeos, imagens e outros arquivos — salvos no Cloudflare</p>
+        <p className="font-hand text-[15px] leading-tight text-faint -rotate-1">vídeos, imagens e o que mais precisar — fica guardado aqui!</p>
       </div>
 
       {/* Uploads em andamento */}

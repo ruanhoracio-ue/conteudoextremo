@@ -10,7 +10,6 @@ import { toast } from '../../components/ui/Toast'
 import { exportToCSV } from '../../store/storage'
 import { cn } from '../../lib/cn'
 import { AiButton } from '../../components/ai/AiPanel'
-import { ClaudeButton } from '../../components/claude/ClaudePanel'
 import { Plus, Pencil, Trash2, MessageSquareQuote, Download, TrendingUp, Eye, Heart, UserPlus, Activity, Upload, ChevronDown, CheckCircle, XCircle } from 'lucide-react'
 
 function formatNumber(n) {
@@ -261,7 +260,6 @@ export function FrasesTab() {
                 </div>
 
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <ClaudeButton context={item} title="Claude — Frase" />
                   <AiButton context={item} title="IA — Frase" />
                   <button onClick={() => openEdit(item)} className="p-1.5 rounded-md text-mute hover:text-ink hover:bg-ink/5 transition-colors">
                     <Pencil size={14} />

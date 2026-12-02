@@ -15,7 +15,6 @@ import { toast } from '../../components/ui/Toast'
 import { AttachmentsPanel } from '../../components/AttachmentsPanel'
 import { exportToCSV } from '../../store/storage'
 import { AiButton } from '../../components/ai/AiPanel'
-import { ClaudeButton } from '../../components/claude/ClaudePanel'
 import { ScheduleModal } from '../../components/calendar/ScheduleModal'
 import { Plus, Pencil, Trash2, ExternalLink, Video, Download, Eye, EyeOff } from 'lucide-react'
 import { useLinkColumn } from '../../lib/useLinkColumn'
@@ -250,7 +249,6 @@ export function VideosLongosTab({ onNavigate }) {
                   )}
                   <td className="px-4 py-4">
                     <div className="flex items-center justify-end gap-1">
-                      <ClaudeButton context={item} title="Claude — Vídeo Longo" />
                       <AiButton context={item} title="IA — Vídeo Longo" />
                       <button onClick={() => openEdit(item)} className="p-1.5 rounded-md text-mute hover:text-ink hover:bg-ink/5 transition-colors">
                         <Pencil size={14} />

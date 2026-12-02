@@ -3,6 +3,7 @@ import { useStore } from '../../store/useStore'
 import { useSpotlight } from '../../lib/useSpotlight'
 import { loadCollection } from '../../lib/supabase'
 import { Button } from '../../components/ui/Button'
+import { Watermark } from '../../components/ui/Watermark'
 import {
   Video, Film, LayoutGrid, Sparkles, MessageSquareQuote, Calendar,
   Clock, CheckCircle2, AlertCircle, ArrowRight, ExternalLink,
@@ -220,6 +221,12 @@ export function DashboardPage({ onNavigate }) {
       .filter(i => i.agenda >= todayStr && i.status !== 'Publicado')
       .slice(0, 4)
 
+    // Radar: o que precisa de ação agora
+    const alteracoesItems = allItemsList.filter(i => i.status === 'Alteração')
+    const aprovadosSemLink = approvedItems.filter(i => !i.linkDrive)
+    const pendentesSemEditor = pendingItems.filter(i => !i.editor || i.editor === '—')
+    const postsHoje = cal.filter(i => i.agenda === todayStr && i.status !== 'Publicado')
+
     return {
       allItemsList,
       pendingItems,
@@ -236,6 +243,10 @@ export function DashboardPage({ onNavigate }) {
       completionRate,
       editorsWorkload: Object.entries(editorsWorkload).map(([name, count]) => ({ name, count })),
       upcomingCalendar,
+      alteracoesItems,
+      aprovadosSemLink,
+      pendentesSemEditor,
+      postsHoje,
     }
   }, [criativos, state])
 
@@ -269,16 +280,21 @@ export function DashboardPage({ onNavigate }) {
     })
   }, [dashboardData.allItemsList, statusFilterTab, activeSectorTab, editorFilter, searchTerm])
 
+  const hora = new Date().getHours()
+  const saudacao = hora < 12 ? 'Bom dia!' : hora < 18 ? 'Boa tarde!' : 'Boa noite!'
+  const hojeLabel = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+
   return (
     <div className="space-y-6">
       
       {/* Top Welcome Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-heading-lg text-ink font-bold">Dashboard Geral</h1>
-          <p className="text-sm text-mute mt-1">
-            Visão consolidada do fluxo de produção, aprovações e vídeos a fazer
-          </p>
+          <h1 className="text-heading-lg text-ink font-bold">
+            {saudacao}
+            <span className="font-hand text-2xl text-emerald ml-2.5 inline-block -rotate-2 align-middle">bora produzir!</span>
+          </h1>
+          <p className="text-sm text-mute mt-1 first-letter:uppercase">{hojeLabel} — aqui está o que precisa de você</p>
         </div>
         <div className="flex items-center gap-3">
           <Button
@@ -299,6 +315,64 @@ export function DashboardPage({ onNavigate }) {
           </Button>
         </div>
       </div>
+
+      {/* Radar: o que precisa de você agora */}
+      {(dashboardData.alteracoesItems.length + dashboardData.aprovadosSemLink.length + dashboardData.pendentesSemEditor.length + dashboardData.postsHoje.length) > 0 ? (
+        <div className="premium-card p-5">
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-60"></span>
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500"></span>
+            </span>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-ink">Precisa de você agora</h2>
+            <span className="font-hand text-lg text-mute -rotate-2 ml-1">resolve isso primeiro ;)</span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {dashboardData.alteracoesItems.length > 0 && (
+              <RadarItem
+                tone="red"
+                count={dashboardData.alteracoesItems.length}
+                label={dashboardData.alteracoesItems.length > 1 ? 'Alterações pedidas' : 'Alteração pedida'}
+                sub="conteúdo devolvido pra corrigir"
+                onClick={() => { setStatusFilterTab('a-fazer'); setActiveSectorTab('todos'); setEditorFilter('Todos'); setSearchTerm('') }}
+              />
+            )}
+            {dashboardData.aprovadosSemLink.length > 0 && (
+              <RadarItem
+                tone="amber"
+                count={dashboardData.aprovadosSemLink.length}
+                label={dashboardData.aprovadosSemLink.length > 1 ? 'Aprovados sem arquivo' : 'Aprovado sem arquivo'}
+                sub="falta anexar o final"
+                onClick={() => { setStatusFilterTab('aprovados'); setActiveSectorTab('todos'); setEditorFilter('Todos'); setSearchTerm('') }}
+              />
+            )}
+            {dashboardData.pendentesSemEditor.length > 0 && (
+              <RadarItem
+                tone="blue"
+                count={dashboardData.pendentesSemEditor.length}
+                label="Na fila sem editor"
+                sub="ninguém responsável ainda"
+                onClick={() => { setStatusFilterTab('a-fazer'); setActiveSectorTab('todos'); setEditorFilter('Sem Editor'); setSearchTerm('') }}
+              />
+            )}
+            {dashboardData.postsHoje.length > 0 && (
+              <RadarItem
+                tone="emerald"
+                count={dashboardData.postsHoje.length}
+                label={dashboardData.postsHoje.length > 1 ? 'Posts agendados hoje' : 'Post agendado hoje'}
+                sub="confere o calendário"
+                onClick={() => onNavigate && onNavigate('calendario')}
+              />
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="premium-card flex items-center gap-3 p-4">
+          <CheckCircle2 size={18} className="text-emerald shrink-0" />
+          <span className="text-sm font-medium text-body">Nada urgente pendente.</span>
+          <span className="font-hand text-lg text-emerald -rotate-2">tudo em dia! 🎉</span>
+        </div>
+      )}
 
       {/* Top Global KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -680,6 +754,32 @@ export function DashboardPage({ onNavigate }) {
 
       </div>
 
+      <Watermark text="Conteúdo Extremo" />
+
     </div>
+  )
+}
+
+const radarTones = {
+  red: { box: 'border-red-500/25 bg-red-500/5', num: 'text-red-500' },
+  amber: { box: 'border-amber-500/25 bg-amber-500/5', num: 'text-amber-500' },
+  blue: { box: 'border-blue-500/25 bg-blue-500/5', num: 'text-blue-500' },
+  emerald: { box: 'border-emerald/25 bg-emerald/5', num: 'text-emerald' },
+}
+
+function RadarItem({ count, label, sub, tone = 'red', onClick }) {
+  const t = radarTones[tone] || radarTones.red
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md ${t.box}`}
+    >
+      <span className={`text-3xl font-bold leading-none tabular-nums ${t.num}`}>{count}</span>
+      <span className="min-w-0 text-xs leading-snug">
+        <span className="block font-semibold text-ink">{label}</span>
+        <span className="block text-mute">{sub}</span>
+      </span>
+    </button>
   )
 }

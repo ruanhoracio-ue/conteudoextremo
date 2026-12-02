@@ -24,8 +24,6 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggleCollapse })
       icon: PenBox,
       items: [
         { key: 'criativos', label: 'Criativos de Tráfego', icon: FileVideo },
-        { key: 'producao', label: 'Claude AI', icon: Bot },
-        { key: 'mineracao', label: 'Mineração', icon: Pickaxe },
       ],
     },
     {

@@ -17,7 +17,6 @@ import { AttachmentsPanel } from '../../components/AttachmentsPanel'
 import { exportToCSV } from '../../store/storage'
 import { cn } from '../../lib/cn'
 import { AiButton } from '../../components/ai/AiPanel'
-import { ClaudeButton } from '../../components/claude/ClaudePanel'
 import { ScheduleModal } from '../../components/calendar/ScheduleModal'
 import { Plus, Pencil, Trash2, ExternalLink, AlertCircle, Film, Download, Eye, EyeOff, CalendarClock, Copy } from 'lucide-react'
 import { useLinkColumn } from '../../lib/useLinkColumn'
@@ -394,7 +393,6 @@ export function VideosCurtosTab({ onNavigate, config }) {
                   )}
                   <td className="px-4 py-4">
                     <div className="flex items-center justify-end gap-1">
-                      <ClaudeButton context={item} title={`Claude — ${cfg.tipo}`} />
                       <AiButton context={item} title={`IA — ${cfg.tipo}`} />
                       <button onClick={() => openEdit(item)} className="p-1.5 rounded-md text-mute hover:text-ink hover:bg-ink/5 transition-colors">
                         <Pencil size={14} />

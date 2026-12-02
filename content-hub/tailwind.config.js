@@ -66,6 +66,7 @@ export default {
       fontFamily: {
         sans: ['Geist', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Arial', 'sans-serif'],
         mono: ['Geist Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        hand: ['Caveat', 'cursive'],
       },
       fontSize: {
         'display-2xl': ['72px', { lineHeight: '1.0', letterSpacing: '-0.04em', fontWeight: '600' }],
