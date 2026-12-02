@@ -90,3 +90,7 @@ npm run cf:deploy                # build + wrangler deploy
 ## Rollback
 O Vercel continua configurado (`vercel.json` + `api/` intactos). Se precisar, é
 só reapontar o DNS de volta para o Vercel.
+
+## Deploy automático
+Todo push na `main` dispara o build e o deploy pelo Workers Builds da
+Cloudflare (Settings → Build do worker `conteudoextremo`).
