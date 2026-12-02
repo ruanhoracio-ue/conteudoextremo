@@ -1,0 +1,36 @@
+{
+  // ⚠️ Config do Worker na RAIZ do repositório.
+  //
+  // Por quê: o deploy automático (Workers Builds) roda na raiz do repo, mas o
+  // portal (Content Hub) mora em ./content-hub. Esta config aponta o deploy da
+  // raiz para o app certo. Mantenha-a em sincronia com content-hub/wrangler.jsonc
+  // (usada nos deploys manuais feitos de dentro da pasta).
+  "name": "conteudoextremo",
+  "compatibility_date": "2024-12-01",
+  "account_id": "901c0fcf76c923b25df1d818a91389d5",
+
+  // Entrada do Worker: serve /api/* (Hono) e delega o resto para os assets.
+  "main": "content-hub/worker.js",
+
+  // Site estático (build do Vite). SPA fallback para rotas do app.
+  "assets": {
+    "directory": "./content-hub/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+
+  "kv_namespaces": [
+    {
+      "binding": "CONTENT_HUB_KV",
+      "id": "c8d63494eef74bd0b9748bc933b0bfc3",
+      "preview_id": "494b41a38cce402baa748d9c552ba835"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "content-hub-media"
+    }
+  ]
+}

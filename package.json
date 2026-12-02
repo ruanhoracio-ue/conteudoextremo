@@ -6,7 +6,8 @@
   "description": "Design System da Conversão Extrema — biblioteca de componentes em React + Tailwind CSS.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm --prefix content-hub install && npm --prefix content-hub run build",
+    "build:ds": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
