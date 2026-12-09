@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { enviarParaDrive, diagnosticoDrive } from '../lib/driveSync.js'
+import { enviarParaDrive, diagnosticoDrive, salvarConfigDrive } from '../lib/driveSync.js'
 
 // Upload e entrega de mídia (vídeos, criativos, reels) via Cloudflare R2.
 // Binding: env.MEDIA (bucket content-hub-media, ver wrangler.jsonc).
@@ -64,6 +64,15 @@ function espelharNoDrive(c, key) {
 // (não expõe secrets: só diz o que está configurado e testa o acesso à pasta)
 mediaRouter.get('/drive-status', async (c) => {
   return c.json(await diagnosticoDrive(c.env))
+})
+
+// POST /api/media/drive-config { clientId, clientSecret, refreshToken }
+// Guarda as credenciais OAuth do Drive no KV (sobrevivem aos deploys).
+// Só grava se o Google aceitar as credenciais E elas acessarem a pasta.
+mediaRouter.post('/drive-config', async (c) => {
+  const corpo = await c.req.json().catch(() => ({}))
+  const r = await salvarConfigDrive(c.env, corpo)
+  return c.json(r, r.ok ? 200 : 400)
 })
 
 // POST /api/media/upload?filename=video.mp4&drive=1  (corpo = bytes do arquivo)

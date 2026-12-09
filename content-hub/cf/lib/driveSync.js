@@ -17,23 +17,42 @@
 //
 // Veja o passo a passo em docs/drive-sync.md.
 
-function configDe(env) {
+// Onde as credenciais OAuth ficam guardadas no KV (sobrevive a deploys —
+// secrets do painel já se perderam mais de uma vez com o deploy automático).
+export const KV_CHAVE_OAUTH = 'drive:oauth'
+
+async function configDe(env) {
   const folderId = ((env && env.GDRIVE_FOLDER_ID) || '').trim()
   if (!folderId) return null
 
+  // 1. Secrets do Worker (se existirem)
   const clientId = ((env && env.GDRIVE_CLIENT_ID) || '').trim()
   const clientSecret = ((env && env.GDRIVE_CLIENT_SECRET) || '').trim()
   const refreshToken = ((env && env.GDRIVE_REFRESH_TOKEN) || '').trim()
   if (clientId && clientSecret && refreshToken) {
-    return { folderId, modo: 'oauth', clientId, clientSecret, refreshToken }
+    return { folderId, modo: 'oauth', fonte: 'env', clientId, clientSecret, refreshToken }
   }
 
+  // 2. Credenciais OAuth guardadas no KV (gravadas via /api/media/drive-config)
+  try {
+    const kv = env && env.CONTENT_HUB_KV
+    if (kv) {
+      const salvo = await kv.get(KV_CHAVE_OAUTH, 'json')
+      if (salvo && salvo.clientId && salvo.clientSecret && salvo.refreshToken) {
+        return { folderId, modo: 'oauth', fonte: 'kv', ...salvo }
+      }
+    }
+  } catch (err) {
+    console.error('Drive: falha ao ler config do KV:', err)
+  }
+
+  // 3. Service account (alternativa)
   const raw = ((env && env.GDRIVE_SA_JSON) || '').trim()
   if (!raw) return null
   try {
     const sa = JSON.parse(raw)
     if (!sa.client_email || !sa.private_key) return null
-    return { folderId, modo: 'sa', email: sa.client_email, privateKey: sa.private_key }
+    return { folderId, modo: 'sa', fonte: 'env', email: sa.client_email, privateKey: sa.private_key }
   } catch {
     return null
   }
@@ -123,8 +142,8 @@ export async function diagnosticoDrive(env) {
   const folderId = ((env && env.GDRIVE_FOLDER_ID) || '').trim()
   const temOauth = Boolean(env && env.GDRIVE_CLIENT_ID && env.GDRIVE_CLIENT_SECRET && env.GDRIVE_REFRESH_TOKEN)
   const temSa = Boolean(env && env.GDRIVE_SA_JSON)
-  const cfg = configDe(env)
-  const base = { folderId: folderId || null, secretsOauth: temOauth, secretSa: temSa, configValida: Boolean(cfg), modo: cfg ? cfg.modo : null }
+  const cfg = await configDe(env)
+  const base = { folderId: folderId || null, secretsOauth: temOauth, secretSa: temSa, configValida: Boolean(cfg), modo: cfg ? cfg.modo : null, fonte: cfg ? cfg.fonte : null }
   if (!cfg) return { ...base, teste: 'config incompleta — nada a testar' }
   try {
     const token = await tokenDrive(cfg)
@@ -139,11 +158,48 @@ export async function diagnosticoDrive(env) {
   }
 }
 
+// Grava as credenciais OAuth no KV — mas só depois de provar que funcionam:
+// troca o refresh token por um access token E acessa a pasta de destino.
+// Isso é também a barreira de segurança: só quem tem credenciais válidas com
+// acesso à pasta do portal consegue gravar. Credencial inválida não entra.
+export async function salvarConfigDrive(env, corpo) {
+  const kv = env && env.CONTENT_HUB_KV
+  if (!kv) return { ok: false, erro: 'KV não vinculado.' }
+  const folderId = ((env && env.GDRIVE_FOLDER_ID) || '').trim()
+  if (!folderId) return { ok: false, erro: 'GDRIVE_FOLDER_ID ausente no Worker.' }
+
+  const clientId = String((corpo && corpo.clientId) || '').trim()
+  const clientSecret = String((corpo && corpo.clientSecret) || '').trim()
+  const refreshToken = String((corpo && corpo.refreshToken) || '').trim()
+  if (!clientId || !clientSecret || !refreshToken) {
+    return { ok: false, erro: 'Envie clientId, clientSecret e refreshToken.' }
+  }
+
+  const cfg = { folderId, modo: 'oauth', clientId, clientSecret, refreshToken }
+  let token
+  try {
+    tokenCache = { token: null, expira: 0, quem: '' } // não reaproveitar token de outra credencial
+    token = await tokenDrive(cfg)
+  } catch (err) {
+    return { ok: false, erro: `Credenciais recusadas pelo Google: ${err.message}` }
+  }
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name&supportsAllDrives=true`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) {
+    return { ok: false, erro: `Credenciais válidas, mas sem acesso à pasta (${res.status}).` }
+  }
+  const pasta = await res.json().catch(() => ({}))
+
+  await kv.put(KV_CHAVE_OAUTH, JSON.stringify({ clientId, clientSecret, refreshToken }))
+  return { ok: true, pasta: pasta.name || folderId, fonte: 'kv' }
+}
+
 // Copia um objeto do R2 para a pasta do Drive (upload retomável, em stream —
 // não carrega o vídeo inteiro na memória). Erros só vão para o log: o upload
 // do usuário nunca falha por causa do espelhamento.
 export async function enviarParaDrive(env, bucket, key) {
-  const cfg = configDe(env)
+  const cfg = await configDe(env)
   if (!cfg || !bucket) return
   try {
     const obj = await bucket.get(key)
