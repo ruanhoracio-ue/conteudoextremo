@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { enviarParaDrive, diagnosticoDrive, salvarConfigDrive } from '../lib/driveSync.js'
+import { enviarParaDrive, enviarParaDriveCore, diagnosticoDrive, salvarConfigDrive } from '../lib/driveSync.js'
 
 // Upload e entrega de mídia (vídeos, criativos, reels) via Cloudflare R2.
 // Binding: env.MEDIA (bucket content-hub-media, ver wrangler.jsonc).
@@ -63,7 +63,18 @@ function espelharNoDrive(c, key) {
 // GET /api/media/drive-status — diagnóstico do espelhamento para o Drive
 // (não expõe secrets: só diz o que está configurado e testa o acesso à pasta)
 mediaRouter.get('/drive-status', async (c) => {
-  return c.json(await diagnosticoDrive(c.env))
+  const diag = await diagnosticoDrive(c.env)
+  // ?enviar=<key do R2>: executa o envio na hora e devolve o resultado/erro
+  // (para depurar sem acesso aos logs do Worker)
+  const enviar = c.req.query('enviar')
+  if (enviar) {
+    try {
+      diag.envio = await enviarParaDriveCore(c.env, bucketOf(c), enviar)
+    } catch (err) {
+      diag.envio = `ERRO: ${err && err.message ? err.message : String(err)}`
+    }
+  }
+  return c.json(diag)
 })
 
 // POST /api/media/drive-config { clientId, clientSecret, refreshToken }

@@ -196,16 +196,17 @@ export async function salvarConfigDrive(env, corpo) {
 }
 
 // Copia um objeto do R2 para a pasta do Drive (upload retomável, em stream —
-// não carrega o vídeo inteiro na memória). Erros só vão para o log: o upload
-// do usuário nunca falha por causa do espelhamento.
-export async function enviarParaDrive(env, bucket, key) {
+// não carrega o vídeo inteiro na memória). Devolve uma descrição do resultado
+// e lança erro quando falha (quem chama decide se loga ou propaga).
+export async function enviarParaDriveCore(env, bucket, key) {
   const cfg = await configDe(env)
-  if (!cfg || !bucket) return
-  try {
+  if (!cfg) return 'sem config — nada enviado'
+  if (!bucket) return 'sem bucket — nada enviado'
+  {
     const obj = await bucket.get(key)
-    if (!obj) return
+    if (!obj) return `objeto não encontrado no R2: ${key}`
     const contentType = (obj.httpMetadata && obj.httpMetadata.contentType) || 'application/octet-stream'
-    if (!/^video\//i.test(contentType)) return // só vídeos
+    if (!/^video\//i.test(contentType)) return `ignorado (não é vídeo: ${contentType})`
     const nome = (obj.customMetadata && obj.customMetadata.originalName) || key.split('/').pop()
 
     const token = await tokenDrive(cfg)
@@ -240,7 +241,16 @@ export async function enviarParaDrive(env, bucket, key) {
     if (!envio.ok) {
       throw new Error(`upload falhou (${envio.status}): ${(await envio.text()).slice(0, 300)}`)
     }
-    console.log(`Drive: "${nome}" copiado para a pasta (${obj.size} bytes)`)
+    return `ok: "${nome}" copiado (${obj.size} bytes)`
+  }
+}
+
+// Versão para rodar em segundo plano (waitUntil): nunca lança — o upload do
+// usuário não pode falhar por causa do espelhamento; erros vão para o log.
+export async function enviarParaDrive(env, bucket, key) {
+  try {
+    const r = await enviarParaDriveCore(env, bucket, key)
+    console.log(`Drive: ${key}: ${r}`)
   } catch (err) {
     console.error(`Drive: falha ao espelhar ${key}:`, err && err.message ? err.message : err)
   }
