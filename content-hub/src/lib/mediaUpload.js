@@ -40,15 +40,18 @@ async function jsonFetch(url, options) {
   return data
 }
 
-export async function uploadMedia(file, onProgress = () => {}, prefix = '') {
+// opts.drive = true marca o upload para ser espelhado no Google Drive pelo
+// Worker (só vídeos; precisa da config do Drive no servidor — docs/drive-sync.md).
+export async function uploadMedia(file, onProgress = () => {}, prefix = '', opts = {}) {
   const type = file.type || 'application/octet-stream'
   const prefixParam = prefix ? `&prefix=${encodeURIComponent(prefix)}` : ''
+  const driveParam = opts.drive ? '&drive=1' : ''
 
   // ---- Caminho simples (1 request) ----
   if (file.size <= SIMPLE_LIMIT) {
     const data = await xhrSend({
       method: 'POST',
-      url: `/api/media/upload?filename=${encodeURIComponent(file.name)}${prefixParam}`,
+      url: `/api/media/upload?filename=${encodeURIComponent(file.name)}${prefixParam}${driveParam}`,
       body: file,
       contentType: type,
       onProgress: (loaded, total) => onProgress(Math.round((loaded / total) * 100)),
@@ -59,7 +62,7 @@ export async function uploadMedia(file, onProgress = () => {}, prefix = '') {
   // ---- Caminho multipart (arquivos grandes) ----
   const { key, uploadId } = await jsonFetch('/api/media/mpu/create', {
     method: 'POST',
-    body: JSON.stringify({ filename: file.name, contentType: type, prefix }),
+    body: JSON.stringify({ filename: file.name, contentType: type, prefix, drive: opts.drive ? '1' : undefined }),
   })
 
   const totalParts = Math.ceil(file.size / PART_SIZE)

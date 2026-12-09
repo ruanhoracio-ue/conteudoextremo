@@ -65,6 +65,9 @@ export const CONFIG_VIDEOS_CURTOS = {
   redes: REDES_VIDEOS_CURTOS,
   // etapas do fluxo, na ordem; com 'agendado' a aba ganha data agendada + link do post
   stages: STAGES_VIDEOS_CURTOS,
+  // vídeos subidos nesta aba são copiados automaticamente para a pasta do
+  // Google Drive (ver cf/lib/driveSync.js e docs/drive-sync.md)
+  driveSync: true,
 }
 
 export function VideosCurtosTab({ onNavigate, config }) {
@@ -414,6 +417,7 @@ export function VideosCurtosTab({ onNavigate, config }) {
           attachmentsType={cfg.attachmentsType}
           redes={cfg.redes}
           stages={STAGES}
+          driveSync={!!cfg.driveSync}
           initialData={editing}
           onSave={handleSave}
           onClose={() => setModalOpen(false)}
@@ -454,7 +458,7 @@ export function VideosCurtosTab({ onNavigate, config }) {
   )
 }
 
-function VideosCurtosForm({ initialData, onSave, onClose, attachmentsType, redes = [], stages = STAGES_BASE }) {
+function VideosCurtosForm({ initialData, onSave, onClose, attachmentsType, redes = [], stages = STAGES_BASE, driveSync = false }) {
   const STAGES = stages
   const temAgendamento = STAGES.includes('agendado')
   // os campos "postado" só existem nas listas com sub-abas de rede (não em Vídeos Tiago)
@@ -477,7 +481,7 @@ function VideosCurtosForm({ initialData, onSave, onClose, attachmentsType, redes
         <Field label="Link Finalizado">
           <div className="flex items-center gap-2">
             <Input value={form.linkFinalizado} onChange={e => set('linkFinalizado', e.target.value)} placeholder="https://... ou clique em Subir" />
-            <UploadButton onUploaded={url => set('linkFinalizado', url)} onError={() => toast('Falha no upload. Tente novamente.')} />
+            <UploadButton drive={driveSync} onUploaded={url => set('linkFinalizado', url)} onError={() => toast('Falha no upload. Tente novamente.')} />
           </div>
         </Field>
       </div>
@@ -510,7 +514,7 @@ function VideosCurtosForm({ initialData, onSave, onClose, attachmentsType, redes
         </Field>
       )}
       <div className="pt-4 border-t border-hairline">
-        <AttachmentsPanel itemType={attachmentsType} itemId={initialData?.id || draftId} />
+        <AttachmentsPanel itemType={attachmentsType} itemId={initialData?.id || draftId} drive={driveSync} />
       </div>
       <div className="flex justify-end gap-3 pt-4 border-t border-hairline">
         <Button variant="ghost" size="sm" type="button" onClick={onClose}>Cancelar</Button>

@@ -8,7 +8,7 @@ import { uploadMedia } from '../../lib/mediaUpload'
  * Uso: <UploadButton onUploaded={(url) => ...} accept="video/*,image/*" />
  * Mostra progresso durante o envio e chama onUploaded(url) no final.
  */
-export function UploadButton({ onUploaded, onError, accept = 'video/*,image/*', className }) {
+export function UploadButton({ onUploaded, onError, accept = 'video/*,image/*', className, prefix = '', drive = false }) {
   const inputRef = useRef(null)
   const [progress, setProgress] = useState(null) // null | 0..100
   const [done, setDone] = useState(false)
@@ -21,7 +21,7 @@ export function UploadButton({ onUploaded, onError, accept = 'video/*,image/*', 
     setDone(false)
     setProgress(0)
     try {
-      const { url } = await uploadMedia(file, setProgress)
+      const { url } = await uploadMedia(file, setProgress, prefix, { drive })
       setDone(true)
       onUploaded?.(url, file)
       setTimeout(() => setDone(false), 2500)

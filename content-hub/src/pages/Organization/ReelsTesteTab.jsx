@@ -13,6 +13,7 @@ const CONFIG_REELS_TESTE = {
   vazioTitulo: 'Nenhum reel encontrado',
   vazioDescricao: 'Adicione um novo reel ou ajuste os filtros.',
   redes: [], // sem sub-abas TikTok/Shorts (a tabela reels_teste não tem as colunas postado_*)
+  driveSync: false, // só os Vídeos Curtos espelham para o Google Drive
   stages: STAGES_VIDEOS_CURTOS,
 }
 

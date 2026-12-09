@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { enviarParaDrive } from '../lib/driveSync.js'
 
 // Upload e entrega de mídia (vídeos, criativos, reels) via Cloudflare R2.
 // Binding: env.MEDIA (bucket content-hub-media, ver wrangler.jsonc).
@@ -48,20 +49,33 @@ function newKey(filename, prefix) {
   return `uploads/${yyyy}/${mm}/${base}`
 }
 
-// POST /api/media/upload?filename=video.mp4  (corpo = bytes do arquivo)
+// Espelha o arquivo no Google Drive em segundo plano (quando o upload veio
+// marcado com drive=1 e o Worker tem a config — ver cf/lib/driveSync.js).
+// Nunca atrasa nem derruba a resposta do upload.
+function espelharNoDrive(c, key) {
+  try {
+    c.executionCtx.waitUntil(enviarParaDrive(c.env, bucketOf(c), key))
+  } catch (err) {
+    console.error('Drive: não foi possível agendar o espelhamento:', err)
+  }
+}
+
+// POST /api/media/upload?filename=video.mp4&drive=1  (corpo = bytes do arquivo)
 mediaRouter.post('/upload', async (c) => {
   const bucket = bucketOf(c)
   if (!bucket) return c.json({ error: 'Bucket R2 (MEDIA) não está vinculado. Crie o bucket content-hub-media e faça deploy.' }, 500)
 
   const filename = c.req.query('filename') || 'arquivo'
   const contentType = c.req.header('content-type') || 'application/octet-stream'
+  const drive = c.req.query('drive') === '1'
   const key = newKey(filename, c.req.query('prefix'))
 
   try {
     const obj = await bucket.put(key, c.req.raw.body, {
       httpMetadata: { contentType },
-      customMetadata: { originalName: filename },
+      customMetadata: { originalName: filename, ...(drive ? { drive: '1' } : {}) },
     })
+    if (drive) espelharNoDrive(c, key)
     return c.json({
       success: true,
       key,
@@ -79,13 +93,13 @@ mediaRouter.post('/mpu/create', async (c) => {
   const bucket = bucketOf(c)
   if (!bucket) return c.json({ error: 'Bucket R2 (MEDIA) não está vinculado.' }, 500)
 
-  const { filename, contentType, prefix } = await c.req.json().catch(() => ({}))
+  const { filename, contentType, prefix, drive } = await c.req.json().catch(() => ({}))
   const key = newKey(filename, prefix)
 
   try {
     const mpu = await bucket.createMultipartUpload(key, {
       httpMetadata: { contentType: contentType || 'application/octet-stream' },
-      customMetadata: { originalName: filename || 'arquivo' },
+      customMetadata: { originalName: filename || 'arquivo', ...(drive === '1' || drive === true ? { drive: '1' } : {}) },
     })
     return c.json({ key: mpu.key, uploadId: mpu.uploadId })
   } catch (err) {
@@ -127,6 +141,9 @@ mediaRouter.post('/mpu/complete', async (c) => {
   try {
     const mpu = bucket.resumeMultipartUpload(key, uploadId)
     const obj = await mpu.complete(parts)
+    // a marca drive=1 foi gravada no customMetadata em /mpu/create
+    const info = await bucket.head(key).catch(() => null)
+    if (info && info.customMetadata && info.customMetadata.drive === '1') espelharNoDrive(c, key)
     return c.json({ success: true, key, size: obj.size, url: `/api/media/file/${key}` })
   } catch (err) {
     return c.json({ error: `Falha ao finalizar upload: ${err.message}` }, 500)

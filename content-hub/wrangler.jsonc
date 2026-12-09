@@ -20,6 +20,12 @@
     "not_found_handling": "single-page-application"
   },
 
+  // Pasta do Google Drive que recebe cópia dos vídeos subidos em Vídeos
+  // Curtos (precisa também do secret GDRIVE_SA_JSON — ver docs/drive-sync.md)
+  "vars": {
+    "GDRIVE_FOLDER_ID": "1koLAQhVJn75-v8z5aqexzDaAmoedH4ro"
+  },
+
   // KV (mesmos namespaces criados na conta Universo Extremo):
   //   content_hub_kv          (produção)
   //   content_hub_kv_preview  (preview)

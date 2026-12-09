@@ -26,7 +26,7 @@ function iconFor(contentType) {
  *
  * Uso: <AttachmentsPanel itemType="videosLongos" itemId={item.id} />
  */
-export function AttachmentsPanel({ itemType, itemId, className, zipName }) {
+export function AttachmentsPanel({ itemType, itemId, className, zipName, drive = false }) {
   const prefix = `${itemType}/${itemId}`
   const inputRef = useRef(null)
   const [files, setFiles] = useState([])
@@ -94,6 +94,7 @@ export function AttachmentsPanel({ itemType, itemId, className, zipName }) {
           file,
           (p) => setUploads(prev => prev.map(u => (u.id === id ? { ...u, progress: p } : u))),
           prefix,
+          { drive },
         )
         toast(`"${file.name}" anexado!`)
       } catch (err) {
