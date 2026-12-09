@@ -1,24 +1,39 @@
 // Espelha vídeos do R2 para uma pasta do Google Drive, logo após o upload.
 //
-// Config no Worker:
-//   GDRIVE_SA_JSON   (secret) — o JSON completo da service account do Google
-//                     Cloud (wrangler secret put GDRIVE_SA_JSON, ou painel).
-//   GDRIVE_FOLDER_ID (var em wrangler.jsonc) — id da pasta de destino no Drive.
+// Config no Worker — GDRIVE_FOLDER_ID (var em wrangler.jsonc) + UM dos modos:
 //
-// A pasta precisa estar compartilhada com o e-mail da service account
-// (como Editor). Sem a config completa, nada acontece: o upload segue normal.
+//   Modo OAuth (preferido — entra como a conta Google do dono da pasta;
+//   os arquivos contam no espaço dessa conta):
+//     GDRIVE_CLIENT_ID      (secret)
+//     GDRIVE_CLIENT_SECRET  (secret)
+//     GDRIVE_REFRESH_TOKEN  (secret)
+//
+//   Modo service account (alternativa; exige chave JSON, que algumas
+//   organizações bloqueiam, e os arquivos contam no espaço da própria SA):
+//     GDRIVE_SA_JSON        (secret) — o JSON completo da service account
+//
+// Sem a config completa, nada acontece: o upload segue normal.
 // Só arquivos de vídeo (content-type video/*) são espelhados.
 //
 // Veja o passo a passo em docs/drive-sync.md.
 
 function configDe(env) {
   const folderId = ((env && env.GDRIVE_FOLDER_ID) || '').trim()
+  if (!folderId) return null
+
+  const clientId = ((env && env.GDRIVE_CLIENT_ID) || '').trim()
+  const clientSecret = ((env && env.GDRIVE_CLIENT_SECRET) || '').trim()
+  const refreshToken = ((env && env.GDRIVE_REFRESH_TOKEN) || '').trim()
+  if (clientId && clientSecret && refreshToken) {
+    return { folderId, modo: 'oauth', clientId, clientSecret, refreshToken }
+  }
+
   const raw = ((env && env.GDRIVE_SA_JSON) || '').trim()
-  if (!folderId || !raw) return null
+  if (!raw) return null
   try {
     const sa = JSON.parse(raw)
     if (!sa.client_email || !sa.private_key) return null
-    return { folderId, email: sa.client_email, privateKey: sa.private_key }
+    return { folderId, modo: 'sa', email: sa.client_email, privateKey: sa.private_key }
   } catch {
     return null
   }
@@ -39,15 +54,37 @@ function pemParaPkcs8(pem) {
   return buf.buffer
 }
 
-// Token OAuth da service account (JWT RS256 assinado no próprio Worker).
-// Cache no módulo: isolates reaproveitam o token enquanto ele vale.
-let tokenCache = { token: null, expira: 0, email: '' }
+// Cache do token no módulo: isolates reaproveitam enquanto ele vale.
+let tokenCache = { token: null, expira: 0, quem: '' }
 
 async function tokenDrive(cfg) {
   const agora = Math.floor(Date.now() / 1000)
-  if (tokenCache.token && tokenCache.email === cfg.email && tokenCache.expira - 60 > agora) {
+  const quem = cfg.modo === 'oauth' ? cfg.clientId : cfg.email
+  if (tokenCache.token && tokenCache.quem === quem && tokenCache.expira - 60 > agora) {
     return tokenCache.token
   }
+
+  // ---- Modo OAuth: troca o refresh token por um access token ----
+  if (cfg.modo === 'oauth') {
+    const res = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        client_id: cfg.clientId,
+        client_secret: cfg.clientSecret,
+        refresh_token: cfg.refreshToken,
+      }).toString(),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok || !data.access_token) {
+      throw new Error(`token recusado (${res.status}): ${JSON.stringify(data).slice(0, 200)}`)
+    }
+    tokenCache = { token: data.access_token, expira: agora + (data.expires_in || 3600), quem }
+    return data.access_token
+  }
+
+  // ---- Modo service account: JWT RS256 assinado no próprio Worker ----
   const enc = new TextEncoder()
   const header = b64url(enc.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })))
   const claims = b64url(enc.encode(JSON.stringify({
@@ -76,7 +113,7 @@ async function tokenDrive(cfg) {
   if (!res.ok || !data.access_token) {
     throw new Error(`token recusado (${res.status}): ${JSON.stringify(data).slice(0, 200)}`)
   }
-  tokenCache = { token: data.access_token, expira: agora + (data.expires_in || 3600), email: cfg.email }
+  tokenCache = { token: data.access_token, expira: agora + (data.expires_in || 3600), quem }
   return data.access_token
 }
 
