@@ -164,7 +164,7 @@ export function VideosCurtosTab({ onNavigate, config }) {
       return
     }
     savedId = salvo.id || savedId
-    toast(editing ? 'Vídeo curto atualizado' : 'Vídeo curto adicionado')
+    toast(editing ? `${cfg.tipo} atualizado` : `${cfg.tipo} adicionado`)
     setModalOpen(false)
 
     if (data.aprovado && !wasApprovedBefore) {
@@ -196,7 +196,7 @@ export function VideosCurtosTab({ onNavigate, config }) {
   function handleDelete() {
     if (deleteTarget) {
       deleteItem(deleteTarget.id)
-      toast('Vídeo curto excluído')
+      toast(`${cfg.tipo} excluído`)
       setDeleteTarget(null)
     }
   }
@@ -447,7 +447,7 @@ export function VideosCurtosTab({ onNavigate, config }) {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Excluir vídeo curto?"
+        title={`Excluir ${cfg.tipo.toLowerCase()}?`}
         message={`"${deleteTarget?.titulo}" será excluído permanentemente.`}
       />
     </div>

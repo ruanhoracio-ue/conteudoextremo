@@ -17,6 +17,7 @@ const TABLES = {
   videosLongos: 'videos_longos',
   videosCurtos: 'videos_curtos',
   videosTiago: 'videos_tiago',
+  reelsTeste: 'reels_teste',
   cortes: 'cortes',
   frases: 'frases',
   equipe: 'equipe',

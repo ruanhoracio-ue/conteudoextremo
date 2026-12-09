@@ -7,6 +7,7 @@ import { AppShell } from './components/layout/AppShell'
 import { VideosLongosTab } from './pages/Organization/VideosLongosTab'
 import { VideosCurtosTab } from './pages/Organization/VideosCurtosTab'
 import { VideosTiagoTab } from './pages/Organization/VideosTiagoTab'
+import { ReelsTesteTab } from './pages/Organization/ReelsTesteTab'
 import { CortesTab } from './pages/Organization/CortesTab'
 import { FrasesTab } from './pages/Organization/FrasesTab'
 import { CalendarPage } from './pages/Calendar/CalendarPage'
@@ -27,6 +28,7 @@ const orgTabs = [
   { key: 'videos-longos', label: 'Vídeos Longos' },
   { key: 'videos-curtos', label: 'Vídeos Curtos' },
   { key: 'videos-tiago', label: 'Vídeos Tiago' },
+  { key: 'reels-teste', label: 'Reels Teste' },
   { key: 'cortes', label: 'Carrossel' },
   { key: 'frases', label: 'Frases' },
 ]
@@ -39,6 +41,7 @@ function OrganizationPage({ activeSubTab, onNavigate }) {
     'videos-longos': <VideosLongosTab onNavigate={onNavigate} />,
     'videos-curtos': <VideosCurtosTab onNavigate={onNavigate} />,
     'videos-tiago': <VideosTiagoTab onNavigate={onNavigate} />,
+    'reels-teste': <ReelsTesteTab onNavigate={onNavigate} />,
     'cortes': <CortesTab onNavigate={onNavigate} />,
     'frases': <FrasesTab />,
   }
@@ -74,6 +77,7 @@ const pageTitles = {
   'videos-longos': 'Vídeos Longos',
   'videos-curtos': 'Vídeos Curtos',
   'videos-tiago': 'Vídeos Tiago',
+  'reels-teste': 'Reels Teste',
   'cortes': 'Carrossel',
   'frases': 'Frases',
 }
@@ -82,6 +86,7 @@ const pageDescriptions = {
   'videos-longos': 'Gerencie seus vídeos longos do YouTube',
   'videos-curtos': 'Acompanhe Reels, TikTok e Shorts',
   'videos-tiago': 'Vídeos do Tiago para as redes',
+  'reels-teste': 'Reels em fase de teste',
   'cortes': 'Crie e gerencie carrosséis para o Instagram',
   'frases': 'Métricas de performance das suas frases',
 }

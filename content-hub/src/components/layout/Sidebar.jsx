@@ -33,6 +33,7 @@ export function Sidebar({ activePage, onNavigate, collapsed, onToggleCollapse })
         { key: 'videos-longos', label: 'Vídeos Longos', icon: Video },
         { key: 'videos-curtos', label: 'Vídeos Curtos (Reels)', icon: Film },
         { key: 'videos-tiago', label: 'Vídeos Tiago', icon: Clapperboard },
+        { key: 'reels-teste', label: 'Reels Teste', icon: Film },
         { key: 'cortes', label: 'Carrossel', icon: LayoutGrid },
         { key: 'frases', label: 'Frases', icon: MessageSquareQuote },
       ],

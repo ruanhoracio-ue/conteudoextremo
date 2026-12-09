@@ -30,6 +30,7 @@ export const seedData = {
   videosLongos: [],
   videosCurtos: [],
   videosTiago: [],
+  reelsTeste: [],
   cortes: [],
   frases: [],
   equipe: [

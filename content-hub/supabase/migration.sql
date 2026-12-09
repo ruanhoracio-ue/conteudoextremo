@@ -206,3 +206,25 @@ alter table videos_curtos add column if not exists postado_shorts boolean defaul
 alter table videos_curtos add column if not exists agendado boolean default false;
 alter table videos_curtos add column if not exists data_agendada timestamptz;
 alter table videos_curtos add column if not exists link_post text default '';
+
+-- Aba "Reels Teste": mesmo fluxo dos Vídeos Curtos (com Agendado), tabela própria
+create table if not exists reels_teste (
+  id uuid default gen_random_uuid() primary key,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  editado boolean default false,
+  em_aprovacao boolean default false,
+  alteracao boolean default false,
+  aprovado boolean default false,
+  agendado boolean default false,
+  publicado boolean default false,
+  categoria text default '',
+  titulo text default '',
+  link_finalizado text default '',
+  alteracao_nota text default '',
+  data_agendada timestamptz,
+  link_post text default ''
+);
+alter table reels_teste enable row level security;
+drop policy if exists "Allow all for anon" on reels_teste;
+create policy "Allow all for anon" on reels_teste for all using (true) with check (true);
