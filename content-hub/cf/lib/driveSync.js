@@ -117,6 +117,28 @@ async function tokenDrive(cfg) {
   return data.access_token
 }
 
+// Diagnóstico: diz se a config está presente e testa token + acesso à pasta.
+// Não expõe valores de secrets — só o modo, booleans e a mensagem de erro.
+export async function diagnosticoDrive(env) {
+  const folderId = ((env && env.GDRIVE_FOLDER_ID) || '').trim()
+  const temOauth = Boolean(env && env.GDRIVE_CLIENT_ID && env.GDRIVE_CLIENT_SECRET && env.GDRIVE_REFRESH_TOKEN)
+  const temSa = Boolean(env && env.GDRIVE_SA_JSON)
+  const cfg = configDe(env)
+  const base = { folderId: folderId || null, secretsOauth: temOauth, secretSa: temSa, configValida: Boolean(cfg), modo: cfg ? cfg.modo : null }
+  if (!cfg) return { ...base, teste: 'config incompleta — nada a testar' }
+  try {
+    const token = await tokenDrive(cfg)
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cfg.folderId)}?fields=id,name&supportsAllDrives=true`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    const corpo = await res.text()
+    if (!res.ok) return { ...base, teste: `token ok, mas pasta inacessível (${res.status}): ${corpo.slice(0, 200)}` }
+    return { ...base, teste: 'ok', pasta: JSON.parse(corpo).name }
+  } catch (err) {
+    return { ...base, teste: `falhou: ${err && err.message ? err.message : String(err)}` }
+  }
+}
+
 // Copia um objeto do R2 para a pasta do Drive (upload retomável, em stream —
 // não carrega o vídeo inteiro na memória). Erros só vão para o log: o upload
 // do usuário nunca falha por causa do espelhamento.

@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { enviarParaDrive } from '../lib/driveSync.js'
+import { enviarParaDrive, diagnosticoDrive } from '../lib/driveSync.js'
 
 // Upload e entrega de mídia (vídeos, criativos, reels) via Cloudflare R2.
 // Binding: env.MEDIA (bucket content-hub-media, ver wrangler.jsonc).
@@ -59,6 +59,12 @@ function espelharNoDrive(c, key) {
     console.error('Drive: não foi possível agendar o espelhamento:', err)
   }
 }
+
+// GET /api/media/drive-status — diagnóstico do espelhamento para o Drive
+// (não expõe secrets: só diz o que está configurado e testa o acesso à pasta)
+mediaRouter.get('/drive-status', async (c) => {
+  return c.json(await diagnosticoDrive(c.env))
+})
 
 // POST /api/media/upload?filename=video.mp4&drive=1  (corpo = bytes do arquivo)
 mediaRouter.post('/upload', async (c) => {
